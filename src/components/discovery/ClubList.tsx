@@ -1,0 +1,173 @@
+import { Link } from "react-router-dom";
+import { ExternalLink, MapPin, Navigation } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import type { ClubWithMeta } from "@/components/discovery/types";
+import { cn } from "@/lib/utils";
+import padelFallbackImage from "@/assets/padel_fallback.jpg";
+import padelIconImage from "@/assets/padel_icon.jpg";
+
+type Props = {
+  clubs: ClubWithMeta[];
+  loading?: boolean;
+  selectedClubId?: string;
+  onSelect: (id: string) => void;
+  onResetFilters?: () => void;
+  onUseLocation?: () => void;
+};
+
+function getClubImage(club: ClubWithMeta["club"]): string {
+  return club.images.find((image) => image.trim().length > 0) ?? padelFallbackImage;
+}
+
+function getDirectionsUrl(club: ClubWithMeta["club"]): string {
+  const hasCoordinates = Number.isFinite(club.lat) && Number.isFinite(club.lng);
+  const destination = hasCoordinates
+    ? `${club.lat},${club.lng}`
+    : `${club.name} ${club.city} ${club.address}`;
+
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+}
+
+function hasBookingUrl(url: string | null | undefined): url is string {
+  return Boolean(url && url.trim().length > 0 && url !== "https://example.com");
+}
+
+export default function ClubList({
+  clubs,
+  loading,
+  selectedClubId,
+  onSelect,
+  onResetFilters,
+  onUseLocation,
+}: Props) {
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className="glass-panel overflow-hidden rounded-2xl">
+            <div className="h-36 animate-pulse bg-muted/30" />
+            <div className="space-y-3 p-4">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-muted/40" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-muted/30" />
+              <div className="h-9 animate-pulse rounded bg-muted/20" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (clubs.length === 0) {
+    return (
+      <div className="glass-panel rounded-2xl border border-dashed border-primary/25 p-6 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
+          <img src={padelIconImage} alt="" className="h-8 w-8 rounded-full bg-white object-contain" />
+        </div>
+        <h3 className="font-rubik text-lg font-semibold">לא נמצאו מועדונים מתאימים</h3>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+          נסו להרחיב את המרחק, לאפס פילטרים או להשתמש במיקום הנוכחי כדי לקבל תוצאות מדויקות יותר.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {onResetFilters && (
+            <Button variant="outline" size="sm" onClick={onResetFilters}>
+              איפוס פילטרים
+            </Button>
+          )}
+          {onUseLocation && (
+            <Button size="sm" onClick={onUseLocation}>
+              שימוש במיקום שלי
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {clubs.map(({ club, distanceKm, openNow }) => (
+        <Card
+          key={club.id}
+          onClick={() => onSelect(club.id)}
+          className={cn(
+            "glass-panel group cursor-pointer overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_18px_45px_-30px_hsl(var(--primary))]",
+            selectedClubId === club.id && "border-primary/70 ring-2 ring-primary/25",
+          )}
+        >
+          <div className="relative aspect-[16/8.5] w-full overflow-hidden border-b border-border/70 bg-muted/20">
+            <img
+              src={getClubImage(club)}
+              alt={club.name}
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = padelFallbackImage;
+              }}
+            />
+            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/80 to-transparent" />
+            <div className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-background/75 shadow-lg backdrop-blur">
+              <img src={padelIconImage} alt="" className="h-6 w-6 rounded-full bg-white object-contain" />
+            </div>
+            <Badge
+              variant={openNow ? "default" : "secondary"}
+              className={cn(
+                "absolute left-3 top-3 border border-white/10 shadow-lg",
+                openNow ? "bg-primary text-primary-foreground" : "bg-background/80 text-muted-foreground",
+              )}
+            >
+              {openNow ? "פתוח עכשיו" : "סגור כעת"}
+            </Badge>
+          </div>
+          <CardHeader className="space-y-2 p-4 pb-2">
+            <div className="flex items-start justify-between gap-3">
+              <CardTitle className="font-rubik text-lg leading-snug">{club.name}</CardTitle>
+              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                {Number.isFinite(distanceKm) ? `${distanceKm.toFixed(1)} ק״מ` : "מרחק לא זמין"}
+              </span>
+            </div>
+            <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/80" />
+              <span>
+                {club.city}
+                {club.address ? ` · ${club.address}` : ""}
+              </span>
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3 p-4 pt-0 text-sm">
+            <p className="line-clamp-2 min-h-[2.5rem] leading-relaxed text-muted-foreground">
+              {club.shortDescription}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {club.operator && <span className="rounded-full bg-muted/45 px-2.5 py-1">מפעיל: {club.operator}</span>}
+              <span className="rounded-full bg-muted/45 px-2.5 py-1">{club.courtCount} מגרשים</span>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1" onClick={(event) => event.stopPropagation()}>
+              <Button asChild size="sm" className="h-8 rounded-full px-3">
+                <Link to={`/clubs/${club.id}`}>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  לפרטים
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="h-8 rounded-full px-3">
+                <a href={getDirectionsUrl(club)} target="_blank" rel="noreferrer">
+                  <Navigation className="h-3.5 w-3.5" />
+                  נווט
+                </a>
+              </Button>
+              {hasBookingUrl(club.bookingUrl) && (
+                <Button asChild variant="secondary" size="sm" className="h-8 rounded-full px-3">
+                  <a href={club.bookingUrl} target="_blank" rel="noreferrer">
+                    הזמנה
+                  </a>
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
