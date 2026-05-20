@@ -39,3 +39,48 @@ Future versions can grow toward real-time availability, user accounts, smarter r
 ## Why It Matters
 
 Padel is growing fast, but finding the right place to play can still feel scattered. This app is designed to make that experience smoother, faster, and more enjoyable for players, while giving clubs a clean way to be discovered.
+
+## Getting Started
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create `.env.local` with your Supabase values:
+
+```bash
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+Run the app:
+
+```bash
+npm run dev
+```
+
+Open the local URL printed by Vite.
+
+## Supabase Setup
+
+Run the SQL files in this order:
+
+1. `supabase/schema.sql`
+2. `supabase/seed.sql`
+
+The schema enables public read access for active clubs only. Do not expose a Supabase service role key in this frontend app.
+
+## Scripts
+
+- `npm run dev` - start local development
+- `npm run build` - create a production build
+- `npm run preview` - preview the production build
+- `npm run lint` - run ESLint
+- `npm run typecheck` - run TypeScript checks
+- `npm run test` - run tests once
+
+## Status
+
+This is an early MVP focused on club discovery. Authentication, live availability and booking integrations are not part of the app yet.
