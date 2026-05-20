@@ -1,54 +1,41 @@
 # Padel Around Me
 
-Public-facing RTL-first MVP foundation for discovering padel courts in Israel.
+## Discover Padel Clubs Around You
 
-## Stack
+**Padel Around Me** is a Hebrew-first web application built to help players find padel clubs in Israel quickly, clearly, and comfortably.
 
-- React + TypeScript + Vite
-- Tailwind CSS design tokens
-- React Router + React Query
-- React Leaflet map experience
-- Vitest for unit tests
+The app brings together club discovery, location-based search, maps, filters, and booking links into one simple experience. Instead of searching across different websites, users can open one app, see what is nearby, compare clubs, and move straight to the next step.
 
-## Run
+## What The App Does
 
-```bash
-npm install
-npm run dev -- --host 127.0.0.1 --port 8091
-```
+- Shows padel clubs on an interactive map
+- Lets users browse clubs in a clean list view
+- Filters clubs by city, distance, operator, and open-now status
+- Displays club details such as address, phone, courts, opening hours, and booking links
+- Supports a right-to-left Hebrew user experience
+- Includes a basic admin flow for adding new clubs
 
-Then open `http://127.0.0.1:8091`.
+## Technology
 
-## Scripts
+The project is built with a modern frontend stack:
 
-- `npm run dev` — local dev server
-- `npm run build` — production build
-- `npm run lint` — ESLint
-- `npm run typecheck` — TypeScript no-emit check (excludes test files)
-- `npm run test` — run unit tests once
-- `npm run test:watch` — vitest in watch mode
+- **React** for the user interface
+- **TypeScript** for safer and clearer code
+- **Vite** for fast development and builds
+- **Tailwind CSS** for styling
+- **React Router** for page navigation
+- **TanStack React Query** for data fetching and caching
+- **React Leaflet** for the interactive map experience
+- **Supabase** for storing and loading club data
 
-## MVP Capabilities
+## The Goal
 
-- Homepage opens with an Israel-focused interactive map
-- Club markers + popups
-- Discovery flow with list + map layout
-- Filters: city, distance, operator, open now
-- Club detail page with metadata, Hebrew weekday labels and links
-- Supabase-backed club data behind a `ClubsRepository` interface
-- Admin add-club form wired through Supabase (write access must be restricted with RLS)
+The ultimate goal of **Padel Around Me** is to become the go-to discovery platform for padel players in Israel.
 
-## Architecture seams
+The vision is simple: make it easy for anyone to find where to play, compare nearby clubs, check useful details, and reach booking options without friction.
 
-- `src/domain/club.ts` — canonical domain types. Everything imports from here.
-- `src/data/clubs-repository.ts` — `ClubsRepository` interface + Supabase-backed module singleton.
-- `src/services/clubsService.ts` — Supabase queries and row-to-domain mapping.
-- `src/hooks/use-clubs.ts` / `src/hooks/use-discovery-clubs.ts` — only data entry points the UI uses.
-- `src/components/discovery/map/types.ts` + `DiscoveryMap.tsx` — the only file that touches Leaflet. Implements `MapAdapterProps`; swap the implementation to change map libraries.
+Future versions can grow toward real-time availability, user accounts, smarter recommendations, verified club profiles, and deeper booking integrations.
 
-## Not in scope yet
+## Why It Matters
 
-- Authentication
-- Provider sync / polling
-- Real-time availability
-- Booking integrations
+Padel is growing fast, but finding the right place to play can still feel scattered. This app is designed to make that experience smoother, faster, and more enjoyable for players, while giving clubs a clean way to be discovered.
