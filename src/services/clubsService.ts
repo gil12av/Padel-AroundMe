@@ -9,6 +9,15 @@ import type {
   PadelClub,
   WeekdayKey,
 } from "@/domain/club";
+import type { BookingConfidence } from "@/domain/booking-provider";
+
+const VALID_CONFIDENCES: BookingConfidence[] = ["verified", "manual", "unknown"];
+
+function parseBookingConfidence(value: unknown): BookingConfidence | undefined {
+  return typeof value === "string" && VALID_CONFIDENCES.includes(value as BookingConfidence)
+    ? (value as BookingConfidence)
+    : undefined;
+}
 
 type ClubRow = Database["public"]["Tables"]["clubs"]["Row"];
 type ClubInsert = Database["public"]["Tables"]["clubs"]["Insert"];
@@ -110,6 +119,11 @@ function mapClubRow(row: ClubRow): PadelClub {
     isActive: row.is_active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    bookingProviderId: row.booking_provider_id ?? null,
+    bookingDeepLinkUrl: row.booking_deep_link_url ?? null,
+    bookingConfidence: parseBookingConfidence(row.booking_confidence),
+    bookingLastVerifiedAt: row.booking_last_verified_at ?? null,
+    bookingSourceUrl: row.booking_source_url ?? null,
   };
 }
 
@@ -131,6 +145,11 @@ function toClubInsert(club: NewPadelClub): ClubInsert {
     court_count: club.courtCount,
     opening_hours: club.openingHours as unknown as Json,
     is_active: club.isActive ?? true,
+    booking_provider_id: club.bookingProviderId ?? null,
+    booking_deep_link_url: club.bookingDeepLinkUrl ?? null,
+    booking_confidence: club.bookingConfidence ?? null,
+    booking_last_verified_at: club.bookingLastVerifiedAt ?? null,
+    booking_source_url: club.bookingSourceUrl ?? null,
   };
 }
 

@@ -1,33 +1,48 @@
-import { useState } from "react";
-import { AlertTriangle, Info, List, LocateFixed, MapPinned, Navigation, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Info,
+  List,
+  Loader2,
+  LocateFixed,
+  MapPinned,
+  Navigation,
+  RefreshCcw,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDiscoveryClubs } from "@/hooks/use-discovery-clubs";
+import { useUserLocation } from "@/hooks/use-user-location";
 import type { Coordinates } from "@/lib/geo";
 import DiscoveryFilters from "@/components/discovery/DiscoveryFilters";
 import DiscoveryMap from "@/components/discovery/DiscoveryMap";
 import ClubList from "@/components/discovery/ClubList";
+import NearestBestStrip from "@/components/discovery/NearestBestStrip";
 import {
   DEFAULT_FILTERS,
   DEFAULT_REFERENCE_COORDS,
 } from "@/components/discovery/types";
 import { cn } from "@/lib/utils";
 
-type GeoStatus = "default" | "granted";
 type MobileView = "list" | "map";
 
 export default function HomePage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [referenceCoords, setReferenceCoords] = useState<Coordinates>(
-    DEFAULT_REFERENCE_COORDS,
-  );
-  const [geoStatus, setGeoStatus] = useState<GeoStatus>("default");
   const [selectedClubId, setSelectedClubId] = useState<string | undefined>();
   const [mobileView, setMobileView] = useState<MobileView>("list");
+
+  const geo = useUserLocation();
+  const usingUserCoords = geo.status === "granted" && geo.coords !== null;
+  const referenceCoords: Coordinates = usingUserCoords
+    ? (geo.coords as Coordinates)
+    : DEFAULT_REFERENCE_COORDS;
 
   const {
     items: processedClubs,
     cities,
     operators,
+    providers,
     isLoading,
     isError,
     error,
@@ -36,20 +51,17 @@ export default function HomePage() {
   const errorMessage = error instanceof Error ? error.message : undefined;
   const resultCount = processedClubs.length;
 
-  const onUseMyLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setReferenceCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-        setGeoStatus("granted");
-      },
-      () => undefined,
-      { enableHighAccuracy: true, timeout: 7000 },
-    );
-  };
+  const geoIsLoading = geo.status === "requesting";
+  const geoIsRetryable =
+    geo.status === "denied" || geo.status === "error" || geo.status === "idle";
+
+  const locationButtonLabel = useMemo(() => {
+    if (geoIsLoading) return "מאתרים את המיקום שלך...";
+    if (usingUserCoords) return "רענן מיקום";
+    if (geo.status === "denied") return "נסה שוב לאתר אותי";
+    if (geo.status === "error") return "נסה שוב";
+    return "מצא מועדונים קרובים אליי";
+  }, [geo.status, geoIsLoading, usingUserCoords]);
 
   return (
     <div className="min-h-full bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.14),transparent_30rem)] p-3 md:p-5">
@@ -66,31 +78,51 @@ export default function HomePage() {
                   גילוי מגרשי פאדל בישראל
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
-                  מצאו מועדונים קרובים, בדקו מי פתוח עכשיו, השוו מרחקים וקפצו לפרטים, ניווט או הזמנה.
+                  מצאו מועדונים קרובים, ראו דרך איזו אפליקציה או ספק אפשר להזמין מגרש, ועברו לפרטים או לניווט בלחיצה אחת.
                 </p>
               </div>
-              {geoStatus === "default" && (
-                <div className="flex items-start gap-2 rounded-2xl border border-border/70 bg-background/45 px-3 py-2 text-xs text-muted-foreground">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span>
-                    כרגע מוצגות תוצאות סביב תל אביב כברירת מחדל. שימוש במיקום שלך יציג מועדונים רלוונטיים יותר.
-                  </span>
-                </div>
-              )}
+              <LocationContextNote
+                status={geo.status}
+                errorMessage={geo.errorMessage}
+              />
             </div>
 
             <div className="glass-panel flex min-w-full flex-col gap-3 rounded-2xl p-3 sm:min-w-80">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Navigation className="h-4 w-4 text-primary" />
-                {geoStatus === "granted" ? "המיקום שלך פעיל" : "התחילו מהמיקום הנוכחי"}
+                {usingUserCoords
+                  ? "מבוסס על המיקום הנוכחי שלך"
+                  : "אתרו אותי לתוצאות מדויקות יותר"}
               </div>
-              <Button size="lg" className="h-12 rounded-2xl text-base font-semibold" onClick={onUseMyLocation}>
-                <LocateFixed className="h-5 w-5" />
-                שימוש במיקום שלי
+              <Button
+                size="lg"
+                className="h-12 rounded-2xl text-base font-semibold"
+                onClick={geo.request}
+                disabled={geoIsLoading || geo.status === "unsupported"}
+              >
+                {geoIsLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <LocateFixed className="h-5 w-5" />
+                )}
+                {locationButtonLabel}
               </Button>
               <p className="text-center text-xs text-muted-foreground">
                 נמצאו {resultCount} מועדונים לפי הסינון הנוכחי
+                {!usingUserCoords && " · ברירת מחדל: סביב תל אביב"}
               </p>
+              {geoIsRetryable && geo.status !== "idle" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 rounded-full"
+                  onClick={geo.request}
+                  disabled={geoIsLoading}
+                >
+                  <RefreshCcw className="h-3.5 w-3.5" />
+                  נסה שוב
+                </Button>
+              )}
             </div>
           </div>
         </header>
@@ -113,9 +145,14 @@ export default function HomePage() {
           onChange={setFilters}
           cities={cities}
           operators={operators}
+          providers={providers}
           resultCount={resultCount}
           onReset={() => setFilters(DEFAULT_FILTERS)}
         />
+
+        {usingUserCoords && processedClubs.length > 0 && (
+          <NearestBestStrip clubs={processedClubs} />
+        )}
 
         <div className="glass-panel flex rounded-2xl p-1 lg:hidden">
           <button
@@ -165,7 +202,7 @@ export default function HomePage() {
                 selectedClubId={selectedClubId}
                 onSelect={setSelectedClubId}
                 onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-                onUseLocation={onUseMyLocation}
+                onUseLocation={geo.request}
               />
             </div>
           </aside>
@@ -185,6 +222,44 @@ export default function HomePage() {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+function LocationContextNote({
+  status,
+  errorMessage,
+}: {
+  status: ReturnType<typeof useUserLocation>["status"];
+  errorMessage: string | null;
+}) {
+  if (status === "granted") {
+    return (
+      <div className="flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-primary">
+        <Navigation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>תוצאות מבוססות על המיקום הנוכחי שלך — המועדונים הקרובים יופיעו ראשונים.</span>
+      </div>
+    );
+  }
+
+  if (status === "denied" || status === "error" || status === "unsupported") {
+    return (
+      <div className="flex items-start gap-2 rounded-2xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground">
+        <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+        <span>
+          {errorMessage ?? "לא הצלחנו לאתר אותך."}
+          {" "}כרגע מוצגות תוצאות סביב תל אביב כברירת מחדל.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-start gap-2 rounded-2xl border border-border/70 bg-background/45 px-3 py-2 text-xs text-muted-foreground">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+      <span>
+        כרגע מוצגות תוצאות סביב תל אביב כברירת מחדל. לחיצה על "מצא מועדונים קרובים אליי" תציג מועדונים רלוונטיים יותר.
+      </span>
     </div>
   );
 }

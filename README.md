@@ -10,8 +10,10 @@ The app brings together club discovery, location-based search, maps, filters, an
 
 - Shows padel clubs on an interactive map
 - Lets users browse clubs in a clean list view
-- Filters clubs by city, distance, operator, and open-now status
+- Filters clubs by city, distance, operator, booking provider, and open-now status
 - Displays club details such as address, phone, courts, opening hours, and booking links
+- Surfaces "nearest best options" (closest open / closest overall / closest bookable) when the user enables location
+- Shows a provider badge and a smart, provider-aware booking CTA on every club
 - Supports a right-to-left Hebrew user experience
 - Includes a basic admin flow for adding new clubs
 
@@ -68,9 +70,24 @@ Open the local URL printed by Vite.
 Run the SQL files in this order:
 
 1. `supabase/schema.sql`
-2. `supabase/seed.sql`
+2. `supabase/migrations/0001_booking_provider_columns.sql` (adds optional booking-provider columns; safe to run multiple times)
+3. `supabase/seed.sql`
 
 The schema enables public read access for active clubs only. Do not expose a Supabase service role key in this frontend app.
+
+The provider columns added by `0001_booking_provider_columns.sql` are all nullable. Until that migration is applied the app still works — the service layer treats those columns as optional, and a local "Overlay" layer in the browser stores any dev-time edits or staged enrichment patches.
+
+## Booking Providers (V1 of the provider-first UX)
+
+Booking providers (Playtomic, Padel Time Club, Top Padel, TERO, Padel Net, etc.) are a first-class entity:
+
+- Catalog: `src/data/booking-providers.ts` — single place to update names / store URLs.
+- Smart CTA: `src/lib/booking.ts` — every CTA in the app passes through here ("הזמן דרך X", "פתח הזמנה באתר", "התקשר להזמנה", "צור קשר עם המועדון").
+- Filter: `DiscoveryFilters` exposes a provider dropdown that is built dynamically from the providers actually present in the data.
+
+## Dev-only Enrichment from Padel Zone
+
+The dev workbench at `/dev/enrich` (visible only in dev builds, or when `localStorage["padel-aroundme:enable-overlay-editor"] === "1"`) diffs the `src/data/padel-zone-snapshot.ts` snapshot against the current Supabase data and produces a dry-run report: matched / unmatched / ambiguous, per-field before/after diff, inferred provider, confidence score, JSON export, and a "apply confident matches to local Overlay" action. No automatic writes to Supabase are performed — production writes belong in an admin-side script with the service role key.
 
 ## Scripts
 

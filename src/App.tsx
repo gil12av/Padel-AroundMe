@@ -11,6 +11,7 @@ import MapPage from "@/pages/MapPage";
 import ClubsPage from "@/pages/ClubsPage";
 import ClubDetailsPage from "@/pages/ClubDetailsPage";
 import AddClubPage from "@/pages/AddClubPage";
+import DevEnrichPage from "@/pages/DevEnrichPage";
 import NotFound from "@/pages/NotFound";
 
 // Sensible defaults for V1: cache reads for a minute, retry transient
@@ -41,6 +42,7 @@ const App = () => (
                 <Route path="/clubs" element={<ClubsPage />} />
                 <Route path="/clubs/:id" element={<ClubDetailsPage />} />
                 <Route path="/admin/add-club" element={<AddClubPage />} />
+                <Route path="/dev/enrich" element={<DevEnrichPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

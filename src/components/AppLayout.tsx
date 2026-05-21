@@ -1,20 +1,40 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { Home, Map, LayoutGrid, PanelRightClose, PanelRight, MapPinned, CirclePlus } from "lucide-react";
+import {
+  Home,
+  Map,
+  LayoutGrid,
+  PanelRightClose,
+  PanelRight,
+  MapPinned,
+  CirclePlus,
+  Wand2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { isOverlayEditorEnabled } from "@/data/club-overlay";
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { path: "/", label: "בית", icon: Home },
   { path: "/map", label: "מפה", icon: Map },
   { path: "/clubs", label: "מועדונים", icon: LayoutGrid },
   { path: "/admin/add-club", label: "הוספת מועדון", icon: CirclePlus },
 ];
 
+const DEV_NAV_ITEMS = [
+  { path: "/dev/enrich", label: "העשרת מידע", icon: Wand2 },
+];
+
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+
+  const navItems = useMemo(() => {
+    return isOverlayEditorEnabled()
+      ? [...BASE_NAV_ITEMS, ...DEV_NAV_ITEMS]
+      : BASE_NAV_ITEMS;
+  }, []);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden md:flex-row">
@@ -31,8 +51,13 @@ export default function AppLayout() {
           )}
         </div>
 
-        <nav className="grid flex-1 grid-cols-4 gap-1 p-1.5 md:block md:space-y-1 md:p-2">
-          {NAV_ITEMS.map((item) => {
+        <nav
+          className={cn(
+            "grid flex-1 gap-1 p-1.5 md:block md:space-y-1 md:p-2",
+            navItems.length === 5 ? "grid-cols-5" : "grid-cols-4",
+          )}
+        >
+          {navItems.map((item) => {
             const isActive =
               item.path === "/"
                 ? location.pathname === "/"

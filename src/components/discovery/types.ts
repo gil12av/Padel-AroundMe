@@ -1,9 +1,12 @@
 import type { Coordinates } from "@/lib/geo";
 import type { PadelClub } from "@/domain/club";
+import type { BookingProvider } from "@/domain/booking-provider";
+import type { BookingCta } from "@/lib/booking";
 
 export type DiscoveryFilters = {
   city: string;
   operator: string;
+  bookingProviderId: string;
   maxDistanceKm: number;
   openNowOnly: boolean;
 };
@@ -14,6 +17,9 @@ export type ClubWithMeta = {
   club: PadelClub;
   distanceKm: number;
   openNow: boolean;
+  provider: BookingProvider;
+  bookingCta: BookingCta;
+  hasBookableLink: boolean;
 };
 
 export const DEFAULT_REFERENCE_COORDS: Coordinates = {
@@ -24,6 +30,7 @@ export const DEFAULT_REFERENCE_COORDS: Coordinates = {
 export const DEFAULT_FILTERS: DiscoveryFilters = {
   city: "all",
   operator: "all",
+  bookingProviderId: "all",
   maxDistanceKm: 40,
   openNowOnly: false,
 };

@@ -4,8 +4,16 @@
 // The UI goes through `useClubs` / `useClub` / `useAddAdminClub`, which call
 // the repository singleton exported here. Supabase is now the production
 // source of truth; mock data lives only in dev-only seed fixtures.
+//
+// Reads also pass through the local overlay (`src/data/club-overlay.ts`)
+// so dev/demo edits and staged enrichment patches show up immediately in
+// the UI without touching Supabase.
 
 import type { NewPadelClub, PadelClub } from "@/domain/club";
+import {
+  applyOverlayToClub,
+  applyOverlayToClubs,
+} from "@/data/club-overlay";
 import {
   createClub,
   getClubById,
@@ -22,15 +30,18 @@ export interface ClubsRepository {
 
 class SupabaseClubsRepository implements ClubsRepository {
   async listClubs(): Promise<PadelClub[]> {
-    return getClubs();
+    const clubs = await getClubs();
+    return applyOverlayToClubs(clubs);
   }
 
   async getClubById(id: string): Promise<PadelClub | undefined> {
-    return getClubById(id);
+    const club = await getClubById(id);
+    return club ? applyOverlayToClub(club) : undefined;
   }
 
   async getClubBySlug(slug: string): Promise<PadelClub | undefined> {
-    return getClubBySlug(slug);
+    const club = await getClubBySlug(slug);
+    return club ? applyOverlayToClub(club) : undefined;
   }
 
   async addClub(club: NewPadelClub): Promise<PadelClub> {

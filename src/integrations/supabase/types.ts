@@ -29,6 +29,14 @@ export type Database = {
           is_active: boolean;
           created_at: string;
           updated_at: string;
+          // Booking provider columns. Optional in TS because the schema
+          // migration may not have been applied yet against the live DB;
+          // see `supabase/migrations/0001_booking_provider_columns.sql`.
+          booking_provider_id?: string | null;
+          booking_deep_link_url?: string | null;
+          booking_confidence?: string | null;
+          booking_last_verified_at?: string | null;
+          booking_source_url?: string | null;
         };
         Insert: {
           id?: string;
@@ -49,6 +57,11 @@ export type Database = {
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;
+          booking_provider_id?: string | null;
+          booking_deep_link_url?: string | null;
+          booking_confidence?: string | null;
+          booking_last_verified_at?: string | null;
+          booking_source_url?: string | null;
         };
         Update: {
           id?: string;
@@ -69,6 +82,11 @@ export type Database = {
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;
+          booking_provider_id?: string | null;
+          booking_deep_link_url?: string | null;
+          booking_confidence?: string | null;
+          booking_last_verified_at?: string | null;
+          booking_source_url?: string | null;
         };
         Relationships: [];
       };

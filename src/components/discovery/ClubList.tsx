@@ -7,6 +7,8 @@ import type { ClubWithMeta } from "@/components/discovery/types";
 import { cn } from "@/lib/utils";
 import padelFallbackImage from "@/assets/padel_fallback.jpg";
 import padelIconImage from "@/assets/padel_icon.jpg";
+import ProviderBadge from "@/components/booking/ProviderBadge";
+import BookingCta from "@/components/booking/BookingCta";
 
 type Props = {
   clubs: ClubWithMeta[];
@@ -28,10 +30,6 @@ function getDirectionsUrl(club: ClubWithMeta["club"]): string {
     : `${club.name} ${club.city} ${club.address}`;
 
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-}
-
-function hasBookingUrl(url: string | null | undefined): url is string {
-  return Boolean(url && url.trim().length > 0 && url !== "https://example.com");
 }
 
 export default function ClubList({
@@ -87,7 +85,7 @@ export default function ClubList({
 
   return (
     <div className="space-y-3">
-      {clubs.map(({ club, distanceKm, openNow }) => (
+      {clubs.map(({ club, distanceKm, openNow, provider, bookingCta }) => (
         <Card
           key={club.id}
           onClick={() => onSelect(club.id)}
@@ -135,6 +133,12 @@ export default function ClubList({
                 {club.address ? ` · ${club.address}` : ""}
               </span>
             </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ProviderBadge
+                provider={provider}
+                confidence={club.bookingConfidence}
+              />
+            </div>
           </CardHeader>
           <CardContent className="space-y-3 p-4 pt-0 text-sm">
             <p className="line-clamp-2 min-h-[2.5rem] leading-relaxed text-muted-foreground">
@@ -145,25 +149,24 @@ export default function ClubList({
               <span className="rounded-full bg-muted/45 px-2.5 py-1">{club.courtCount} מגרשים</span>
             </div>
             <div className="flex flex-wrap gap-2 pt-1" onClick={(event) => event.stopPropagation()}>
-              <Button asChild size="sm" className="h-8 rounded-full px-3">
+              <Button asChild size="sm" variant="outline" className="h-8 rounded-full px-3">
                 <Link to={`/clubs/${club.id}`}>
                   <ExternalLink className="h-3.5 w-3.5" />
                   לפרטים
                 </Link>
               </Button>
               <Button asChild variant="outline" size="sm" className="h-8 rounded-full px-3">
-                <a href={getDirectionsUrl(club)} target="_blank" rel="noreferrer">
+                <a
+                  href={getDirectionsUrl(club)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                >
                   <Navigation className="h-3.5 w-3.5" />
                   נווט
                 </a>
               </Button>
-              {hasBookingUrl(club.bookingUrl) && (
-                <Button asChild variant="secondary" size="sm" className="h-8 rounded-full px-3">
-                  <a href={club.bookingUrl} target="_blank" rel="noreferrer">
-                    הזמנה
-                  </a>
-                </Button>
-              )}
+              <BookingCta club={club} cta={bookingCta} hideDisabledFallback />
             </div>
           </CardContent>
         </Card>

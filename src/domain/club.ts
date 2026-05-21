@@ -5,6 +5,8 @@
 // Supabase is the source of truth for club data. The repository/service layer
 // maps database rows into this UI-friendly shape.
 
+import type { BookingConfidence } from "@/domain/booking-provider";
+
 export type WeekdayKey = "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat";
 
 export type DayHours = {
@@ -34,6 +36,15 @@ export type PadelClub = {
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
+
+  // Booking provider linkage. The provider itself lives in a reusable
+  // catalog (see `src/data/booking-providers.ts`); a club references it
+  // by id and may also store a club-specific deep link.
+  bookingProviderId?: string | null;
+  bookingDeepLinkUrl?: string | null;
+  bookingConfidence?: BookingConfidence;
+  bookingLastVerifiedAt?: string | null;
+  bookingSourceUrl?: string | null;
 };
 
 export type NewPadelClub = Omit<PadelClub, "id"> & { id?: string };

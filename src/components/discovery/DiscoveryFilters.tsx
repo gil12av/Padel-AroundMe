@@ -2,12 +2,15 @@ import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { DiscoveryFilters } from "@/components/discovery/types";
+import type { BookingProvider } from "@/domain/booking-provider";
+import { DEFAULT_FILTERS } from "@/components/discovery/types";
 import { cn } from "@/lib/utils";
 
 type Props = {
   filters: DiscoveryFilters;
   cities: string[];
   operators: string[];
+  providers: BookingProvider[];
   resultCount: number;
   onChange: (next: DiscoveryFilters) => void;
   onReset: () => void;
@@ -17,6 +20,7 @@ export default function DiscoveryFilters({
   filters,
   cities,
   operators,
+  providers,
   resultCount,
   onChange,
   onReset,
@@ -24,7 +28,8 @@ export default function DiscoveryFilters({
   const hasActiveFilters =
     filters.city !== "all" ||
     filters.operator !== "all" ||
-    filters.maxDistanceKm !== 40 ||
+    filters.bookingProviderId !== "all" ||
+    filters.maxDistanceKm !== DEFAULT_FILTERS.maxDistanceKm ||
     filters.openNowOnly;
 
   return (
@@ -51,7 +56,7 @@ export default function DiscoveryFilters({
         </Button>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(150px,1fr)_minmax(150px,1fr)_minmax(220px,1.2fr)_auto]">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(140px,1fr)_minmax(140px,1fr)_minmax(160px,1fr)_minmax(200px,1.1fr)_auto]">
         <label className="space-y-1.5 rounded-xl border border-border/70 bg-background/45 p-2.5">
           <span className="text-[11px] font-medium text-muted-foreground">עיר</span>
           <select
@@ -79,6 +84,24 @@ export default function DiscoveryFilters({
             {operators.map((operator) => (
               <option key={operator} value={operator}>
                 {operator}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1.5 rounded-xl border border-border/70 bg-background/45 p-2.5">
+          <span className="text-[11px] font-medium text-muted-foreground">ספק הזמנות</span>
+          <select
+            value={filters.bookingProviderId}
+            onChange={(e) =>
+              onChange({ ...filters, bookingProviderId: e.target.value })
+            }
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition focus:border-primary"
+          >
+            <option value="all">כל הספקים</option>
+            {providers.map((provider) => (
+              <option key={provider.id} value={provider.id}>
+                {provider.name}
               </option>
             ))}
           </select>
