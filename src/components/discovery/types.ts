@@ -9,6 +9,8 @@ export type DiscoveryFilters = {
   bookingProviderId: string;
   maxDistanceKm: number;
   openNowOnly: boolean;
+  /** "אפשר להזמין" chip — only show clubs that have a confirmed booking link */
+  bookableOnly: boolean;
 };
 
 // Distance can be NaN when a club is missing coordinates. Those clubs remain
@@ -33,4 +35,5 @@ export const DEFAULT_FILTERS: DiscoveryFilters = {
   bookingProviderId: "all",
   maxDistanceKm: 40,
   openNowOnly: false,
+  bookableOnly: false,
 };

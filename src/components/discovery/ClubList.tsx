@@ -3,8 +3,9 @@ import { MapPin, Navigation } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import type { ClubWithMeta } from "@/components/discovery/types";
+import type { ClubWithMeta, DiscoveryFilters } from "@/components/discovery/types";
 import type { BookingProvider } from "@/domain/booking-provider";
+import { DEFAULT_FILTERS } from "@/components/discovery/types";
 import { cn } from "@/lib/utils";
 import padelFallbackImage from "@/assets/padel_fallback.jpg";
 import padelIconImage from "@/assets/padel_icon.jpg";
@@ -17,6 +18,9 @@ type Props = {
   onSelect: (id: string) => void;
   onResetFilters?: () => void;
   onUseLocation?: () => void;
+  /** Active filters — used to show a contextual empty-state message. */
+  activeFilters?: DiscoveryFilters;
+  usingUserCoords?: boolean;
 };
 
 function getClubImage(club: ClubWithMeta["club"]): string {
@@ -49,6 +53,8 @@ export default function ClubList({
   onSelect,
   onResetFilters,
   onUseLocation,
+  activeFilters,
+  usingUserCoords = false,
 }: Props) {
   if (loading) {
     return (
@@ -68,6 +74,43 @@ export default function ClubList({
   }
 
   if (clubs.length === 0) {
+    // Derive a contextual message from whichever filter is most likely the cause.
+    const hasOpenFilter = activeFilters?.openNowOnly === true;
+    const hasDistanceFilter =
+      activeFilters != null &&
+      activeFilters.maxDistanceKm < DEFAULT_FILTERS.maxDistanceKm;
+    const hasCityFilter =
+      activeFilters != null && activeFilters.city !== "all";
+    const hasBookableFilter = activeFilters?.bookableOnly === true;
+
+    let emptyTitle = "לא נמצאו מועדונים";
+    let emptyBody =
+      "נסו להרחיב את המרחק, לאפס פילטרים או להשתמש במיקום הנוכחי.";
+    let suggestAction: string | null = null;
+
+    if (hasOpenFilter) {
+      emptyTitle = "אין מועדונים פתוחים כרגע";
+      emptyBody =
+        "כל המועדונים שמצאנו סגורים כרגע. נסו להסיר את הסינון כדי לראות את כולם.";
+      suggestAction = "הצג גם מועדונים סגורים";
+    } else if (hasBookableFilter) {
+      emptyTitle = "לא מצאנו מועדונים עם הזמנה מקוונת";
+      emptyBody =
+        "לא נמצאו מועדונים עם אפשרות הזמנה ברורה בטווח זה. נסו להרחיב את החיפוש.";
+      suggestAction = "הצג הכל";
+    } else if (hasDistanceFilter) {
+      emptyTitle = `אין מועדונים בטווח של ${activeFilters!.maxDistanceKm} ק״מ`;
+      emptyBody = "לא נמצאו מועדונים קרובים כל כך. נסו להרחיב את טווח החיפוש.";
+      suggestAction = "הרחב מרחק";
+    } else if (hasCityFilter) {
+      emptyTitle = `לא נמצאו מועדונים ב${activeFilters!.city}`;
+      emptyBody = "נסו לחפש בעיר אחרת או לאפס את הסינון.";
+      suggestAction = "חפש בכל הערים";
+    } else if (!usingUserCoords) {
+      emptyBody =
+        "נסו לאפס את הפילטרים, להשתמש במיקום הנוכחי, או לחפש לפי עיר.";
+    }
+
     return (
       <div className="glass-panel rounded-2xl border border-dashed border-primary/25 p-6 text-center">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
@@ -77,19 +120,36 @@ export default function ClubList({
             className="h-8 w-8 rounded-full bg-white object-contain"
           />
         </div>
-        <h3 className="font-rubik text-lg font-semibold">לא נמצאו מועדונים מתאימים</h3>
+        <h3 className="font-rubik text-lg font-semibold">{emptyTitle}</h3>
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-          נסו להרחיב את המרחק, לאפס פילטרים או להשתמש במיקום הנוכחי כדי לקבל תוצאות מדויקות יותר.
+          {emptyBody}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {onResetFilters && (
-            <Button variant="outline" size="sm" onClick={onResetFilters}>
-              איפוס פילטרים
+          {/* Contextual primary action */}
+          {suggestAction && onResetFilters && (
+            <Button size="sm" onClick={onResetFilters}>
+              {suggestAction}
             </Button>
           )}
-          {onUseLocation && (
-            <Button size="sm" onClick={onUseLocation}>
-              שימוש במיקום שלי
+          {/* Generic reset — always available if filters are active */}
+          {onResetFilters && suggestAction && (
+            <Button variant="outline" size="sm" onClick={onResetFilters}>
+              נקה סינונים
+            </Button>
+          )}
+          {!suggestAction && onResetFilters && (
+            <Button variant="outline" size="sm" onClick={onResetFilters}>
+              נקה סינונים
+            </Button>
+          )}
+          {/* Location prompt — only when not already using coords */}
+          {onUseLocation && !usingUserCoords && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onUseLocation}
+            >
+              שמוש במיקום שלי
             </Button>
           )}
         </div>

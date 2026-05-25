@@ -77,7 +77,7 @@ export function useDiscoveryClubs({
 
   const items = useMemo<ClubWithMeta[]>(() => {
     return decorated
-      .filter(({ club, provider, openNow, distanceKm }) => {
+      .filter(({ club, provider, openNow, distanceKm, hasBookableLink }) => {
         if (filters.city !== "all" && club.city !== filters.city) return false;
         if (filters.operator !== "all" && club.operator !== filters.operator)
           return false;
@@ -88,6 +88,7 @@ export function useDiscoveryClubs({
           return false;
         }
         if (filters.openNowOnly && !openNow) return false;
+        if (filters.bookableOnly && !hasBookableLink) return false;
         return !Number.isFinite(distanceKm) || distanceKm <= filters.maxDistanceKm;
       })
       .sort((a, b) => {

@@ -122,6 +122,9 @@ export default function HomePage() {
           providers={providers}
           resultCount={resultCount}
           onReset={() => setFilters(DEFAULT_FILTERS)}
+          onRequestLocation={geo.request}
+          usingUserCoords={usingUserCoords}
+          geoIsLoading={geoIsLoading}
         />
 
         {/* ── Nearest / Best strip ────────────────────────────────── */}
@@ -183,6 +186,8 @@ export default function HomePage() {
                 onSelect={setSelectedClubId}
                 onResetFilters={() => setFilters(DEFAULT_FILTERS)}
                 onUseLocation={geo.request}
+                activeFilters={filters}
+                usingUserCoords={usingUserCoords}
               />
             </div>
           </aside>
