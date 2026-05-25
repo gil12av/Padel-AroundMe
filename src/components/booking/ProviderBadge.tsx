@@ -1,4 +1,4 @@
-import { AppWindow, BadgeCheck, Globe, HelpCircle, Phone } from "lucide-react";
+import { AppWindow, Globe, HelpCircle, Phone } from "lucide-react";
 import type { BookingProvider } from "@/domain/booking-provider";
 import type { BookingConfidence } from "@/domain/booking-provider";
 import { cn } from "@/lib/utils";
@@ -60,15 +60,6 @@ export default function ProviderBadge({
         <Icon className={cn(size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5")} />
       )}
       {withLabel && <span>{provider.name}</span>}
-      {confidence === "verified" && (
-        <BadgeCheck
-          aria-label="מאומת"
-          className={cn(
-            "text-primary",
-            size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5",
-          )}
-        />
-      )}
     </span>
   );
 }

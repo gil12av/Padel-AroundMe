@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
-  BadgeCheck,
   Clock3,
   ExternalLink,
   Globe,
@@ -11,7 +10,6 @@ import {
   Navigation,
   PencilLine,
   Phone,
-  ShieldQuestion,
 } from "lucide-react";
 import {
   Card,
@@ -288,12 +286,7 @@ export default function ClubDetailsPage() {
                   </a>
                 </DetailRow>
               )}
-              <DetailRow label="קואורדינטות">
-                <code dir="ltr" className="text-xs text-muted-foreground">
-                  {Number.isFinite(club.lat) ? club.lat.toFixed(4) : "?"},{" "}
-                  {Number.isFinite(club.lng) ? club.lng.toFixed(4) : "?"}
-                </code>
-              </DetailRow>
+              {/* Coordinates intentionally hidden in consumer view */}
             </CardContent>
           </Card>
         </section>
@@ -365,18 +358,11 @@ function BookingProviderCard({
   return (
     <Card className="glass-panel border-primary/30">
       <CardHeader className="pb-3">
-        <CardDescription className="flex items-center gap-1.5 text-xs text-primary">
-          {confidence === "verified" ? (
-            <BadgeCheck className="h-3.5 w-3.5" />
-          ) : (
-            <ShieldQuestion className="h-3.5 w-3.5" />
-          )}
-          {confidence === "verified" && "ספק הזמנות מאומת"}
-          {confidence === "manual" && "ספק הזמנות (לא מאומת)"}
-          {confidence === "unknown" && "ספק ההזמנה לא ידוע"}
+        <CardDescription className="text-xs text-muted-foreground">
+          {isUnknown ? "אופן ההזמנה" : "מזמינים דרך"}
         </CardDescription>
         <CardTitle className="font-rubik text-xl">
-          {isUnknown ? "אופן ההזמנה במועדון זה לא נבדק עדיין" : provider.name}
+          {isUnknown ? "אופן ההזמנה לא נבדק עדיין" : provider.name}
         </CardTitle>
         {provider.notes && !isUnknown && (
           <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
@@ -389,23 +375,10 @@ function BookingProviderCard({
         {hasStoreLinks && <AppStoreButtons provider={provider} />}
         {verifiedAt && (
           <p className="text-[11px] text-muted-foreground">
-            עודכן לאחרונה: {verifiedAt}
+            המידע נבדק לאחרונה: {verifiedAt}
           </p>
         )}
-        {club.bookingSourceUrl && (
-          <p className="text-[11px] text-muted-foreground">
-            מקור:{" "}
-            <a
-              href={club.bookingSourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              dir="ltr"
-              className="hover:underline"
-            >
-              {club.bookingSourceUrl}
-            </a>
-          </p>
-        )}
+        {/* bookingSourceUrl intentionally hidden in consumer view */}
       </CardContent>
     </Card>
   );
@@ -423,7 +396,7 @@ function QuickActions({
   return (
     <Card className="glass-panel">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">פעולות מהירות</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base">ניווט ויצירת קשר</CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-2 text-sm">
         <ActionButton href={getWazeUrl(club)} icon={Navigation} label="Waze" external />

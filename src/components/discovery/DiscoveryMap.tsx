@@ -82,10 +82,13 @@ export default function DiscoveryMap({
   referenceCoords,
   onSelectClub,
 }: MapAdapterProps) {
-  const center = useMemo<[number, number]>(
-    () => [referenceCoords.lat, referenceCoords.lng],
-    [referenceCoords],
-  );
+  // Guard against NaN coords from geolocation edge-cases.
+  // Falls back to central Tel Aviv so the map always renders.
+  const TEL_AVIV: [number, number] = [32.0853, 34.7818];
+  const center = useMemo<[number, number]>(() => {
+    const { lat, lng } = referenceCoords;
+    return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : TEL_AVIV;
+  }, [referenceCoords]);
   const mappableClubs = useMemo(() => clubs.filter(hasValidCoordinates), [clubs]);
 
   return (
@@ -121,7 +124,9 @@ export default function DiscoveryMap({
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs">
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
-                    {item.distanceKm.toFixed(1)} ק״מ
+                    {Number.isFinite(item.distanceKm)
+                      ? `${item.distanceKm.toFixed(1)} ק״מ`
+                      : "מרחק לא זמין"}
                   </span>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
                     {item.openNow ? "פתוח עכשיו" : "סגור כעת"}

@@ -1,4 +1,4 @@
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { DiscoveryFilters } from "@/components/discovery/types";
@@ -35,15 +35,12 @@ export default function DiscoveryFilters({
   return (
     <div className="glass-panel rounded-2xl border-border/80 p-3 md:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <SlidersHorizontal className="h-4 w-4" />
+        <p className="text-sm text-muted-foreground">
+          סינון לפי{" "}
+          <span className="font-medium text-foreground/80">
+            {resultCount} מועדונים
           </span>
-          <div>
-            <p className="text-sm font-semibold">סינון חכם</p>
-            <p className="text-xs text-muted-foreground">נמצאו {resultCount} מועדונים באזור שלך</p>
-          </div>
-        </div>
+        </p>
         <Button
           variant={hasActiveFilters ? "outline" : "ghost"}
           size="sm"
@@ -52,7 +49,7 @@ export default function DiscoveryFilters({
           disabled={!hasActiveFilters}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          איפוס
+          נקה סינון
         </Button>
       </div>
 
