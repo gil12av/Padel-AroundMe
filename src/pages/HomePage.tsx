@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   AlertTriangle,
   List,
@@ -14,6 +14,7 @@ import DiscoveryFilters from "@/components/discovery/DiscoveryFilters";
 import DiscoveryMap from "@/components/discovery/DiscoveryMap";
 import ClubList from "@/components/discovery/ClubList";
 import NearestBestStrip from "@/components/discovery/NearestBestStrip";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DEFAULT_FILTERS,
   DEFAULT_REFERENCE_COORDS,
@@ -40,10 +41,8 @@ export default function HomePage() {
     providers,
     isLoading,
     isError,
-    error,
     refetch,
   } = useDiscoveryClubs({ filters, origin: referenceCoords });
-  const errorMessage = error instanceof Error ? error.message : undefined;
   const resultCount = processedClubs.length;
 
   const geoIsLoading = geo.status === "requesting";
@@ -52,60 +51,33 @@ export default function HomePage() {
     <div className="min-h-full bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.14),transparent_30rem)] p-3 md:p-5">
       <div className="mx-auto flex max-w-[1480px] flex-col gap-4">
 
-        {/* ── Hero ────────────────────────────────────────────────── */}
-        <header className="overflow-hidden rounded-3xl border border-border/60 bg-card/80 px-6 py-10 text-center shadow-xl md:px-10 md:py-14">
-          <h1 className="font-rubik text-4xl font-bold tracking-tight md:text-5xl">
-            איפה משחקים פאדל היום?
-          </h1>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground md:text-base">
-            נמצא לך מועדונים קרובים, פתוחים, ואיך הכי נוח להזמין.
-          </p>
+        {/* ── Hidden h1 for accessibility / SEO ───────────────────── */}
+        <h1 className="sr-only">פאדל Around Me — מצא מגרשי פאדל קרובים אליך</h1>
 
-          <div className="mt-8 flex flex-col items-center gap-3">
-            <Button
-              size="lg"
-              className="h-14 rounded-full px-10 text-base font-semibold shadow-lg shadow-primary/20 transition-transform active:scale-[0.97]"
-              onClick={geo.request}
-              disabled={geoIsLoading || geo.status === "unsupported"}
-            >
-              {geoIsLoading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  מחפשים מגרשים קרובים אליך...
-                </>
-              ) : usingUserCoords ? (
-                <>
-                  <LocateFixed className="h-5 w-5" />
-                  רענן מיקום
-                </>
-              ) : (
-                <>
-                  <LocateFixed className="h-5 w-5" />
-                  מצא את המיקום שלי
-                </>
-              )}
-            </Button>
+        {/* ── Location context strip ───────────────────────────────── */}
+        <div className="glass-panel flex items-center gap-3 rounded-2xl px-4 py-3">
+          {/* Location pill — takes available space, truncates on tiny screens */}
+          <LocationStatusPill
+            geo={geo}
+            usingUserCoords={usingUserCoords}
+            geoIsLoading={geoIsLoading}
+          />
 
-            <GeoFeedback geo={geo} usingUserCoords={usingUserCoords} />
-
-            <p className="text-xs text-muted-foreground/70">
-              {resultCount} מועדונים נמצאו
-              {!usingUserCoords && " · תוצאות כרגע לפי אזור תל אביב"}
-            </p>
+          {/* Right-side controls: result count + theme toggle */}
+          <div className="ms-auto flex shrink-0 items-center gap-2.5">
+            <span className="text-xs text-muted-foreground">
+              {isLoading ? "טוען..." : `${resultCount} מועדונים`}
+            </span>
+            <ThemeToggle />
           </div>
-        </header>
+        </div>
 
         {/* ── Error banner ────────────────────────────────────────── */}
         {isError && (
           <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/40 px-4 py-3 text-sm text-destructive">
             <span className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" />
-              טעינת המועדונים נכשלה.
-              {errorMessage && (
-                <code dir="ltr" className="text-xs">
-                  {errorMessage}
-                </code>
-              )}
+              אירעה שגיאה בטעינת המועדונים. אנא נסו שוב.
             </span>
             <Button variant="outline" size="sm" onClick={refetch}>
               נסיון נוסף
@@ -133,7 +105,7 @@ export default function HomePage() {
         )}
 
         {/* ── Mobile view toggle ──────────────────────────────────── */}
-        <div className="glass-panel flex rounded-2xl p-1 lg:hidden">
+        <div className="glass-panel sticky top-3 z-20 flex rounded-2xl p-1 md:top-5 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileView("list")}
@@ -163,7 +135,7 @@ export default function HomePage() {
         </div>
 
         {/* ── List + Map ──────────────────────────────────────────── */}
-        <section className="grid gap-4 lg:h-[calc(100vh-21rem)] lg:min-h-[560px] lg:grid-cols-[minmax(340px,0.45fr)_minmax(0,0.55fr)]">
+        <section className="grid gap-4 lg:h-[calc(100vh-12rem)] lg:min-h-[560px] lg:grid-cols-[minmax(340px,0.45fr)_minmax(0,0.55fr)]">
           <aside
             className={cn(
               "min-h-0 lg:block lg:overflow-hidden",
@@ -172,7 +144,7 @@ export default function HomePage() {
           >
             <div className="mb-3 flex items-end justify-between gap-3 px-1">
               <h2 className="font-rubik text-xl font-semibold">
-                מועדוני פאדל באזורך
+                {usingUserCoords ? "קרוב אליך" : "מועדוני פאדל"}
               </h2>
               <span className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
                 {resultCount} תוצאות
@@ -202,6 +174,8 @@ export default function HomePage() {
               clubs={processedClubs}
               selectedClubId={selectedClubId}
               referenceCoords={referenceCoords}
+              activeCity={filters.city}
+              usingGeo={usingUserCoords}
               onSelectClub={setSelectedClubId}
             />
           </div>
@@ -211,62 +185,62 @@ export default function HomePage() {
   );
 }
 
-// ── Geo feedback ──────────────────────────────────────────────────────────────
-// Replaces the old LocationContextNote. Simpler, inline, friendly Hebrew.
+// ── Location status pill ───────────────────────────────────────────────────────
+// Larger, single-line button showing the active geo context.
+// The strip uses flex with ms-auto on the right group, so this pill naturally
+// gets as much space as available — on very small screens the text truncates
+// rather than wrapping to a second line.
 
-function GeoFeedback({
+function LocationStatusPill({
   geo,
   usingUserCoords,
+  geoIsLoading,
 }: {
   geo: ReturnType<typeof useUserLocation>;
   usingUserCoords: boolean;
+  geoIsLoading: boolean;
 }) {
-  if (usingUserCoords) {
-    return (
-      <p className="text-xs text-primary/80">
-        המיקום שלך זוהה — מציגים מועדונים קרובים
-      </p>
-    );
+  const isClickable = !geoIsLoading && geo.status !== "unsupported";
+
+  let label: string;
+  let isActive = false;
+
+  if (geoIsLoading) {
+    label = "מאתרים מיקום...";
+  } else if (usingUserCoords) {
+    label = "מיקום שלך פעיל";
+    isActive = true;
+  } else if (geo.status === "denied") {
+    label = "מיקום חסום · לחץ לנסות שוב";
+  } else if (geo.status === "error") {
+    label = "שגיאת מיקום · לחץ לנסות שוב";
+  } else if (geo.status === "unsupported") {
+    label = "מיקום לא נתמך בדפדפן";
+  } else {
+    label = "הפעל מיקום · מציג כעת לפי תל אביב";
   }
 
-  if (geo.status === "denied") {
-    return (
-      <p className="text-xs text-muted-foreground">
-        לא הצלחנו לקבל מיקום.{" "}
-        <button
-          type="button"
-          className="text-primary underline underline-offset-2"
-          onClick={geo.request}
-        >
-          נסה שוב
-        </button>{" "}
-        או חפש לפי עיר בסינון למטה.
-      </p>
-    );
-  }
-
-  if (geo.status === "error") {
-    return (
-      <p className="text-xs text-muted-foreground">
-        {geo.errorMessage ?? "אירעה שגיאה."}{" "}
-        <button
-          type="button"
-          className="text-primary underline underline-offset-2"
-          onClick={geo.request}
-        >
-          נסה שוב
-        </button>
-      </p>
-    );
-  }
-
-  if (geo.status === "unsupported") {
-    return (
-      <p className="text-xs text-muted-foreground">
-        הדפדפן שלך לא תומך בשירותי מיקום. אפשר לחפש לפי עיר.
-      </p>
-    );
-  }
-
-  return null;
+  return (
+    <button
+      type="button"
+      onClick={isClickable ? geo.request : undefined}
+      disabled={!isClickable}
+      className={cn(
+        // Larger pill — comfortable touch target, stays on one line
+        "flex min-w-0 items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium",
+        "whitespace-nowrap transition-colors",
+        isActive
+          ? "bg-primary/10 text-primary hover:bg-primary/15"
+          : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+        !isClickable && "cursor-default opacity-60",
+      )}
+    >
+      {geoIsLoading ? (
+        <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+      ) : (
+        <LocateFixed className="h-5 w-5 shrink-0" />
+      )}
+      <span>{label}</span>
+    </button>
+  );
 }

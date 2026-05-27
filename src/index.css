@@ -8,53 +8,111 @@
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 95%;
+    /* ── Light theme ── */
+    --background: 220 20% 97%;       /* cool near-white page bg */
+    --foreground: 222 25% 11%;       /* very dark blue-gray text */
 
-    --card: 240 6% 6%;
-    --card-foreground: 0 0% 95%;
+    --card: 0 0% 100%;               /* pure white cards */
+    --card-foreground: 222 25% 11%;
 
-    --popover: 240 6% 6%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 25% 11%;
 
-    --primary: 142 72% 45%;
-    --primary-foreground: 0 0% 2%;
+    /* Sport green — deeper than old value so it contrasts on white */
+    --primary: 142 60% 33%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 4% 14%;
-    --secondary-foreground: 0 0% 95%;
+    --secondary: 220 14% 93%;
+    --secondary-foreground: 222 20% 20%;
 
-    --muted: 240 4% 14%;
-    --muted-foreground: 240 5% 55%;
+    --muted: 220 14% 94%;
+    --muted-foreground: 220 9% 46%;
 
-    --accent: 240 4% 14%;
-    --accent-foreground: 0 0% 95%;
+    --accent: 142 40% 92%;           /* soft mint accent */
+    --accent-foreground: 142 60% 22%;
 
     --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 95%;
+    --destructive-foreground: 0 0% 100%;
 
-    --success: 142 72% 45%;
-    --success-foreground: 0 0% 2%;
+    --success: 142 60% 33%;
+    --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 2%;
 
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 142 72% 45%;
+    --border: 220 13% 89%;
+    --input: 220 13% 89%;
+    --ring: 142 60% 33%;
 
     --radius: 0.5rem;
 
-    --sidebar-background: 240 6% 5%;
-    --sidebar-foreground: 240 5% 55%;
-    --sidebar-primary: 142 72% 45%;
-    --sidebar-primary-foreground: 0 0% 2%;
-    --sidebar-accent: 240 4% 10%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 240 4% 12%;
-    --sidebar-ring: 142 72% 45%;
+    /* Sidebar — very light padel-green tint */
+    --sidebar-background: 142 30% 96%;
+    --sidebar-foreground: 222 15% 35%;
+    --sidebar-primary: 142 60% 33%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 142 25% 90%;
+    --sidebar-accent-foreground: 222 25% 11%;
+    --sidebar-border: 142 20% 87%;
+    --sidebar-ring: 142 60% 33%;
 
-    --chart-1: 142 72% 45%;
+    --chart-1: 142 60% 33%;
     --chart-2: 0 72% 51%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 200 80% 55%;
+    --chart-5: 270 60% 55%;
+  }
+}
+
+/* ── Dark theme ─────────────────────────────────────────────────────────────
+   Applied when <html class="dark"> is toggled by ThemeProvider.             */
+@layer base {
+  .dark {
+    --background: 222 35% 8%;
+    --foreground: 220 15% 93%;
+
+    --card: 222 30% 11%;
+    --card-foreground: 220 15% 93%;
+
+    --popover: 222 30% 11%;
+    --popover-foreground: 220 15% 93%;
+
+    --primary: 142 55% 45%;           /* brighter green reads on dark bg */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 222 25% 18%;
+    --secondary-foreground: 220 12% 80%;
+
+    --muted: 222 25% 16%;
+    --muted-foreground: 220 10% 55%;
+
+    --accent: 142 35% 20%;
+    --accent-foreground: 142 55% 75%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 55% 45%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 2%;
+
+    --border: 222 20% 20%;
+    --input: 222 20% 20%;
+    --ring: 142 55% 45%;
+
+    --sidebar-background: 222 35% 10%;
+    --sidebar-foreground: 220 12% 70%;
+    --sidebar-primary: 142 55% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 142 30% 18%;
+    --sidebar-accent-foreground: 220 15% 90%;
+    --sidebar-border: 222 20% 18%;
+    --sidebar-ring: 142 55% 45%;
+
+    --chart-1: 142 55% 45%;
+    --chart-2: 0 65% 55%;
     --chart-3: 38 92% 50%;
     --chart-4: 200 80% 55%;
     --chart-5: 270 60% 55%;
@@ -80,7 +138,7 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
+    background: hsl(var(--muted));
   }
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--border));
@@ -92,13 +150,19 @@
 }
 
 @layer utilities {
+  /* Card panel — adapts to light/dark theme automatically via CSS variables */
   .glass-panel {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     box-shadow:
-      0 0 0 1px hsl(var(--border) / 0.5),
-      0 2px 8px -2px hsl(0 0% 0% / 0.4),
-      0 4px 16px -4px hsl(0 0% 0% / 0.3);
+      0 1px 3px hsl(220 15% 0% / 0.05),
+      0 4px 14px hsl(220 15% 0% / 0.06);
+  }
+
+  .dark .glass-panel {
+    box-shadow:
+      0 1px 3px hsl(220 35% 0% / 0.35),
+      0 4px 20px hsl(220 35% 0% / 0.45);
   }
 
   .status-available {
@@ -127,6 +191,7 @@
   width: 100%;
 }
 
+/* OSM tiles look best on a light neutral bg — matches the new theme perfectly */
 .leaflet-container {
   background: hsl(var(--background));
   font-family: inherit;
@@ -137,7 +202,9 @@
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
   border-radius: 16px;
-  box-shadow: 0 18px 45px -26px hsl(0 0% 0% / 0.9);
+  box-shadow:
+    0 4px 16px hsl(220 15% 0% / 0.12),
+    0 1px 4px hsl(220 15% 0% / 0.06);
 }
 
 .leaflet-popup-tip {
@@ -148,6 +215,7 @@
   margin: 12px 14px;
 }
 
+/* Selected marker: green hue-shift + crisp green glow */
 .map-marker-selected {
-  filter: hue-rotate(85deg) saturate(1.7) drop-shadow(0 0 10px hsl(var(--primary) / 0.8));
+  filter: hue-rotate(85deg) saturate(1.7) drop-shadow(0 0 8px hsl(var(--primary) / 0.6));
 }

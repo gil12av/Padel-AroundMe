@@ -1,15 +1,14 @@
 import { Link } from "react-router-dom";
 import { MapPin, Navigation } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { ClubWithMeta, DiscoveryFilters } from "@/components/discovery/types";
 import type { BookingProvider } from "@/domain/booking-provider";
 import { DEFAULT_FILTERS } from "@/components/discovery/types";
 import { cn } from "@/lib/utils";
-import padelFallbackImage from "@/assets/padel_fallback.jpg";
+import { getRegion, REGION_LABEL, REGION_ORDER, type IsraelRegion } from "@/lib/region";
 import padelIconImage from "@/assets/padel_icon.jpg";
-import BookingCta from "@/components/booking/BookingCta";
+import padelFallbackImage from "@/assets/padel_fallback.jpg";
 
 type Props = {
   clubs: ClubWithMeta[];
@@ -23,8 +22,20 @@ type Props = {
   usingUserCoords?: boolean;
 };
 
+// Primary fallback: nice Unsplash padel court photo.
+// Secondary fallback (onError): local bundled image — always available offline.
+const PADEL_FALLBACK_URL =
+  "https://images.unsplash.com/photo-1622279480071-5d14fd3558db?auto=format&fit=crop&w=1200&q=80";
+
 function getClubImage(club: ClubWithMeta["club"]): string {
-  return club.images.find((image) => image.trim().length > 0) ?? padelFallbackImage;
+  return club.images.find((img) => img.trim().length > 0) ?? PADEL_FALLBACK_URL;
+}
+
+function handleImageError(event: React.SyntheticEvent<HTMLImageElement>) {
+  // Two-tier fallback: Unsplash URL (already tried) → local bundled file
+  if (event.currentTarget.src !== padelFallbackImage) {
+    event.currentTarget.src = padelFallbackImage;
+  }
 }
 
 function getDirectionsUrl(club: ClubWithMeta["club"]): string {
@@ -35,7 +46,7 @@ function getDirectionsUrl(club: ClubWithMeta["club"]): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }
 
-// Human-readable booking hint — replaces the technical ProviderBadge in card view.
+// Human-readable booking hint — shown only when meaningful (not "unknown").
 function getBookingHint(provider: BookingProvider): { text: string; unknown: boolean } {
   if (provider.type === "app")
     return { text: `מזמינים דרך ${provider.name}`, unknown: false };
@@ -56,6 +67,7 @@ export default function ClubList({
   activeFilters,
   usingUserCoords = false,
 }: Props) {
+  // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="space-y-3">
@@ -73,30 +85,26 @@ export default function ClubList({
     );
   }
 
+  // ── Empty state ────────────────────────────────────────────────────────────
   if (clubs.length === 0) {
-    // Derive a contextual message from whichever filter is most likely the cause.
     const hasOpenFilter = activeFilters?.openNowOnly === true;
     const hasDistanceFilter =
       activeFilters != null &&
       activeFilters.maxDistanceKm < DEFAULT_FILTERS.maxDistanceKm;
-    const hasCityFilter =
-      activeFilters != null && activeFilters.city !== "all";
+    const hasCityFilter = activeFilters != null && activeFilters.city !== "all";
     const hasBookableFilter = activeFilters?.bookableOnly === true;
 
     let emptyTitle = "לא נמצאו מועדונים";
-    let emptyBody =
-      "נסו להרחיב את המרחק, לאפס פילטרים או להשתמש במיקום הנוכחי.";
+    let emptyBody = "נסו להרחיב את המרחק, לאפס פילטרים או להשתמש במיקום הנוכחי.";
     let suggestAction: string | null = null;
 
     if (hasOpenFilter) {
       emptyTitle = "אין מועדונים פתוחים כרגע";
-      emptyBody =
-        "כל המועדונים שמצאנו סגורים כרגע. נסו להסיר את הסינון כדי לראות את כולם.";
+      emptyBody = "כל המועדונים שמצאנו סגורים כרגע. נסו להסיר את הסינון כדי לראות את כולם.";
       suggestAction = "הצג גם מועדונים סגורים";
     } else if (hasBookableFilter) {
       emptyTitle = "לא מצאנו מועדונים עם הזמנה מקוונת";
-      emptyBody =
-        "לא נמצאו מועדונים עם אפשרות הזמנה ברורה בטווח זה. נסו להרחיב את החיפוש.";
+      emptyBody = "לא נמצאו מועדונים עם אפשרות הזמנה ברורה בטווח זה. נסו להרחיב את החיפוש.";
       suggestAction = "הצג הכל";
     } else if (hasDistanceFilter) {
       emptyTitle = `אין מועדונים בטווח של ${activeFilters!.maxDistanceKm} ק״מ`;
@@ -107,8 +115,7 @@ export default function ClubList({
       emptyBody = "נסו לחפש בעיר אחרת או לאפס את הסינון.";
       suggestAction = "חפש בכל הערים";
     } else if (!usingUserCoords) {
-      emptyBody =
-        "נסו לאפס את הפילטרים, להשתמש במיקום הנוכחי, או לחפש לפי עיר.";
+      emptyBody = "נסו לאפס את הפילטרים, להשתמש במיקום הנוכחי, או לחפש לפי עיר.";
     }
 
     return (
@@ -121,34 +128,15 @@ export default function ClubList({
           />
         </div>
         <h3 className="font-rubik text-lg font-semibold">{emptyTitle}</h3>
-        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-          {emptyBody}
-        </p>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{emptyBody}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {/* Contextual primary action */}
-          {suggestAction && onResetFilters && (
+          {onResetFilters && (
             <Button size="sm" onClick={onResetFilters}>
-              {suggestAction}
+              {suggestAction ?? "נקה סינונים"}
             </Button>
           )}
-          {/* Generic reset — always available if filters are active */}
-          {onResetFilters && suggestAction && (
-            <Button variant="outline" size="sm" onClick={onResetFilters}>
-              נקה סינונים
-            </Button>
-          )}
-          {!suggestAction && onResetFilters && (
-            <Button variant="outline" size="sm" onClick={onResetFilters}>
-              נקה סינונים
-            </Button>
-          )}
-          {/* Location prompt — only when not already using coords */}
           {onUseLocation && !usingUserCoords && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onUseLocation}
-            >
+            <Button variant="outline" size="sm" onClick={onUseLocation}>
               שמוש במיקום שלי
             </Button>
           )}
@@ -157,127 +145,172 @@ export default function ClubList({
     );
   }
 
-  return (
-    <div className="space-y-3">
-      {clubs.map(({ club, distanceKm, openNow, provider, bookingCta }) => {
-        const hint = getBookingHint(provider);
+  // ── Club cards ─────────────────────────────────────────────────────────────
+  // When using geo coords: show distance-sorted flat list (region badges only).
+  // When no geo:           group by region with section headers for easy browsing.
+  if (usingUserCoords) {
+    return (
+      <div className="space-y-3">
+        {clubs.map((item) => (
+          <ClubCard
+            key={item.club.id}
+            item={item}
+            isSelected={selectedClubId === item.club.id}
+            onSelect={onSelect}
+            showRegionBadge
+          />
+        ))}
+      </div>
+    );
+  }
 
-        return (
-          <Card
-            key={club.id}
-            onClick={() => onSelect(club.id)}
+  // Group by region
+  const byRegion = new Map<IsraelRegion, ClubWithMeta[]>();
+  for (const item of clubs) {
+    const region = getRegion(item.club.city, item.club.lat, item.club.lng);
+    if (!byRegion.has(region)) byRegion.set(region, []);
+    byRegion.get(region)!.push(item);
+  }
+
+  return (
+    <div className="space-y-6">
+      {REGION_ORDER.filter((r) => byRegion.has(r)).map((region) => (
+        <section key={region}>
+          {/* Region header */}
+          <div className="mb-3 flex items-center gap-2">
+            <div className="h-px flex-1 bg-border" />
+            <span className="rounded-full border border-border bg-card px-3 py-0.5 text-xs font-semibold text-muted-foreground">
+              {REGION_LABEL[region]}
+            </span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          <div className="space-y-3">
+            {byRegion.get(region)!.map((item) => (
+              <ClubCard
+                key={item.club.id}
+                item={item}
+                isSelected={selectedClubId === item.club.id}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// ── Shared club card ───────────────────────────────────────────────────────────
+
+function ClubCard({
+  item,
+  isSelected,
+  onSelect,
+  showRegionBadge = false,
+}: {
+  item: ClubWithMeta;
+  isSelected: boolean;
+  onSelect: (id: string) => void;
+  showRegionBadge?: boolean;
+}) {
+  const { club, distanceKm, openNow, provider } = item;
+  const hint = getBookingHint(provider);
+
+  return (
+    <Card
+      onClick={() => onSelect(club.id)}
+      className={cn(
+        "glass-panel group cursor-pointer overflow-hidden rounded-2xl transition-all duration-200",
+        "hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_18px_45px_-30px_hsl(var(--primary))]",
+        isSelected && "border-primary/70 ring-2 ring-primary/25",
+      )}
+    >
+      {/* Image */}
+      <div className="relative aspect-[16/8.5] w-full overflow-hidden border-b border-border/70 bg-muted/20">
+        <img
+          src={getClubImage(club)}
+          alt={club.name}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+          loading="lazy"
+          onError={handleImageError}
+        />
+        {/* Region badge — small overlay on the image corner (geo-mode only) */}
+        {showRegionBadge && (
+          <span className="absolute end-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+            {REGION_LABEL[getRegion(club.city, club.lat, club.lng)]}
+          </span>
+        )}
+      </div>
+
+      {/* Name + distance */}
+      <CardHeader className="space-y-1.5 p-4 pb-2">
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle className="font-rubik text-lg leading-snug">
+            {club.name}
+          </CardTitle>
+          <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+            {Number.isFinite(distanceKm)
+              ? `${distanceKm.toFixed(1)} ק״מ`
+              : "מרחק לא זמין"}
+          </span>
+        </div>
+
+        {/* Status pill + address */}
+        <div className="flex min-w-0 items-center gap-2">
+          <span
             className={cn(
-              "glass-panel group cursor-pointer overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_18px_45px_-30px_hsl(var(--primary))]",
-              selectedClubId === club.id && "border-primary/70 ring-2 ring-primary/25",
+              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+              openNow
+                ? "bg-primary/10 text-primary"
+                : "bg-muted/40 text-muted-foreground",
             )}
           >
-            {/* Image */}
-            <div className="relative aspect-[16/8.5] w-full overflow-hidden border-b border-border/70 bg-muted/20">
-              <img
-                src={getClubImage(club)}
-                alt={club.name}
-                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                loading="lazy"
-                onError={(event) => {
-                  event.currentTarget.onerror = null;
-                  event.currentTarget.src = padelFallbackImage;
-                }}
-              />
-              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/80 to-transparent" />
-              <div className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-background/75 shadow-lg backdrop-blur">
-                <img
-                  src={padelIconImage}
-                  alt=""
-                  className="h-6 w-6 rounded-full bg-white object-contain"
-                />
-              </div>
-              {/* Open/closed badge */}
-              <Badge
-                variant={openNow ? "default" : "secondary"}
-                className={cn(
-                  "absolute left-3 top-3 border border-white/10 shadow-lg",
-                  openNow
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-background/80 text-muted-foreground",
-                )}
-              >
-                {openNow ? "פתוח עכשיו" : "סגור כעת"}
-              </Badge>
-            </div>
+            {openNow ? "פתוח עכשיו" : "סגור כעת"}
+          </span>
+          <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary/80" />
+            <span className="truncate">
+              {club.city}
+              {club.address ? ` · ${club.address}` : ""}
+            </span>
+          </p>
+        </div>
 
-            {/* Club name + distance */}
-            <CardHeader className="space-y-1.5 p-4 pb-2">
-              <div className="flex items-start justify-between gap-3">
-                <CardTitle className="font-rubik text-lg leading-snug">
-                  {club.name}
-                </CardTitle>
-                <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                  {Number.isFinite(distanceKm)
-                    ? `${distanceKm.toFixed(1)} ק״מ`
-                    : "מרחק לא זמין"}
-                </span>
-              </div>
+        {/* Booking hint — only when the provider type is known */}
+        {!hint.unknown && (
+          <p className="text-xs text-muted-foreground">{hint.text}</p>
+        )}
+      </CardHeader>
 
-              {/* City / address */}
-              <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/80" />
-                <span>
-                  {club.city}
-                  {club.address ? ` · ${club.address}` : ""}
-                </span>
-              </p>
+      {/* Actions */}
+      <CardContent className="p-4 pt-2">
+        <div
+          className="flex flex-wrap gap-2"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Button asChild size="sm" className="h-9 rounded-full px-4 font-medium">
+            <Link to={`/clubs/${club.id}`}>לפרטים</Link>
+          </Button>
 
-              {/* Soft booking hint — human-readable, replaces ProviderBadge */}
-              <p
-                className={cn(
-                  "text-xs",
-                  hint.unknown ? "text-muted-foreground/60" : "text-muted-foreground",
-                )}
-              >
-                {hint.text}
-              </p>
-            </CardHeader>
-
-            {/* Actions */}
-            <CardContent className="p-4 pt-2">
-              <div
-                className="flex flex-wrap gap-2"
-                onClick={(event) => event.stopPropagation()}
-              >
-                {/* Primary CTA */}
-                <Button
-                  asChild
-                  size="sm"
-                  className="h-9 rounded-full px-4 font-medium"
-                >
-                  <Link to={`/clubs/${club.id}`}>לפרטים והזמנה</Link>
-                </Button>
-
-                {/* Navigate */}
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="h-9 rounded-full px-3"
-                >
-                  <a
-                    href={getDirectionsUrl(club)}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <Navigation className="h-3.5 w-3.5" />
-                    נווט
-                  </a>
-                </Button>
-
-                {/* Direct booking link if available */}
-                <BookingCta club={club} cta={bookingCta} hideDisabledFallback />
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
-    </div>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-9 rounded-full px-3"
+          >
+            <a
+              href={getDirectionsUrl(club)}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Navigation className="h-3.5 w-3.5" />
+              נווט
+            </a>
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -11,5 +11,9 @@ export type MapAdapterProps = {
   clubs: ClubWithMeta[];
   selectedClubId?: string;
   referenceCoords: Coordinates;
+  /** The city currently selected in the filters ("all" means no city filter). */
+  activeCity: string;
+  /** True once the user has granted geo permission and real coords are active. */
+  usingGeo: boolean;
   onSelectClub: (id: string) => void;
 };

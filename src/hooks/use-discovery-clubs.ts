@@ -89,7 +89,15 @@ export function useDiscoveryClubs({
         }
         if (filters.openNowOnly && !openNow) return false;
         if (filters.bookableOnly && !hasBookableLink) return false;
-        return !Number.isFinite(distanceKm) || distanceKm <= filters.maxDistanceKm;
+        // When the user has pinned a specific city, distance is irrelevant —
+        // they want to see every club in that city regardless of how far it is
+        // from the current (or default) reference point.
+        const cityPinned = filters.city !== "all";
+        return (
+          cityPinned ||
+          !Number.isFinite(distanceKm) ||
+          distanceKm <= filters.maxDistanceKm
+        );
       })
       .sort((a, b) => {
         const aDistance = Number.isFinite(a.distanceKm) ? a.distanceKm : Number.POSITIVE_INFINITY;

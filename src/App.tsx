@@ -4,6 +4,7 @@ import { DirectionProvider } from "@radix-ui/react-direction";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/hooks/use-theme";
 import AppLayout from "@/components/AppLayout";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import HomePage from "@/pages/HomePage";
@@ -28,6 +29,7 @@ const queryClient = new QueryClient({
 });
 
 const App = () => (
+  <ThemeProvider>
   <QueryClientProvider client={queryClient}>
     <DirectionProvider dir="rtl">
       <TooltipProvider>
@@ -51,6 +53,7 @@ const App = () => (
       </TooltipProvider>
     </DirectionProvider>
   </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;
